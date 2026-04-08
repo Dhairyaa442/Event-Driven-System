@@ -8,7 +8,13 @@ load_dotenv()
 
 app = FastAPI(title="Event Producer API")
 
-sqs = boto3.client("sqs", region_name=os.getenv("AWS_REGION"))
+session = boto3.Session(profile_name="new-account")
+
+sqs = session.client(
+    "sqs",
+    region_name=os.getenv("AWS_REGION")
+)
+
 QUEUE_URL = os.getenv("SQS_QUEUE_URL")
 
 @app.get("/")

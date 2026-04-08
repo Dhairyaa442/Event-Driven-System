@@ -10,15 +10,36 @@ s3 = boto3.client("s3")
 BUCKET = os.environ["S3_BUCKET_NAME"]
 
 def process_event(body):
-    time.sleep(0.5)  
+    temp = body.get("temperature")
+    humidity = body.get("humidity")
 
-    return {
-        "id": body.get("id", str(uuid.uuid4())),
-        "input": body,
-        "status": "processed",
-        "timestamp": time.time()
+    anomaly = False
+    reason = None
+
+    if temp > 40:
+        anomaly = True
+        reason = "High temperature"
+    elif temp < 18:
+        anomaly = True
+        reason = "Low temperature"
+    elif humidity > 80:
+        anomaly = True
+        reason = "High humidity"
+
+    result = {
+        "device_id": body.get("device_id"),
+        "temperature": temp,
+        "humidity": humidity,
+        "status": "anomaly" if anomaly else "normal",
+        "reason": reason,
+        "timestamp": body.get("timestamp")
     }
 
+    if anomaly:
+        #print(f"ALERT: {body.get('device_id')} → {reason}")
+        print(f"Processed: {result['device_id']}")
+
+    return result
 
 def lambda_handler(event, context):
     results = []
@@ -31,7 +52,7 @@ def lambda_handler(event, context):
 
             result = process_event(body)
 
-            key = f"processed/{result['id']}.json"
+            key = f"processed/{result['device_id']}/{result['timestamp']}.json"
 
             s3.put_object(
                 Bucket=BUCKET,
